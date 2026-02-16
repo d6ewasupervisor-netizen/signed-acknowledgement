@@ -163,60 +163,155 @@
     color: var(--gray-600);
   }
 
-  /* ── Signature Pad ── */
-  .sig-wrapper {
+  /* ── Signature Area (Locked Preview) ── */
+  .sig-preview {
     position: relative;
     border: 1.5px solid var(--gray-300);
     border-radius: 6px;
     background: var(--white);
     overflow: hidden;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
   }
-  .sig-wrapper.active {
-    border-color: var(--navy);
-    box-shadow: 0 0 0 3px rgba(27,42,74,0.1);
+  .sig-preview.has-sig {
+    cursor: default;
+    border-color: var(--green);
+    background: var(--green-light);
   }
-  #sig-canvas {
-    width: 100%;
-    height: 160px;
+  .sig-preview img {
+    max-width: 100%;
+    max-height: 80px;
     display: block;
-    touch-action: none;
+    padding: 8px;
   }
-  .sig-line {
-    position: absolute;
-    bottom: 40px;
-    left: 16px;
-    right: 16px;
-    height: 1px;
-    background: var(--gray-200);
-    pointer-events: none;
+  .sig-tap-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: var(--gray-400);
+    padding: 16px;
   }
-  .sig-x {
-    position: absolute;
-    bottom: 34px;
-    left: 16px;
+  .sig-tap-prompt svg {
+    width: 28px;
+    height: 28px;
+    opacity: 0.5;
+  }
+  .sig-tap-prompt span {
     font-size: 14px;
-    color: var(--gray-300);
-    pointer-events: none;
-    font-style: italic;
+    font-weight: 500;
   }
-  .sig-actions {
+  .sig-locked-actions {
     display: flex;
     justify-content: flex-end;
     padding: 6px 8px;
     background: var(--gray-50);
     border-top: 1px solid var(--gray-200);
   }
-  .btn-clear {
+  .btn-resign {
     background: none;
-    border: 1px solid var(--gray-300);
-    border-radius: 4px;
-    padding: 6px 14px;
-    font-size: 12px;
-    color: var(--gray-600);
-    cursor: pointer;
+    border: none;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
     font-family: var(--font-body);
+    cursor: pointer;
+    padding: 4px 8px;
+    text-decoration: underline;
   }
-  .btn-clear:active { background: var(--gray-100); }
+
+  /* ── Signature Modal (Fullscreen) ── */
+  .sig-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--white);
+    flex-direction: column;
+  }
+  .sig-modal.open {
+    display: flex;
+  }
+  .sig-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--navy);
+    color: var(--white);
+    flex-shrink: 0;
+  }
+  .sig-modal-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .sig-modal-canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  #sig-modal-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .sig-modal-line {
+    position: absolute;
+    bottom: 60px;
+    left: 24px;
+    right: 24px;
+    height: 1px;
+    background: var(--gray-200);
+    pointer-events: none;
+  }
+  .sig-modal-x {
+    position: absolute;
+    bottom: 50px;
+    left: 24px;
+    font-size: 18px;
+    color: var(--gray-300);
+    pointer-events: none;
+    font-style: italic;
+  }
+  .sig-modal-footer {
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--gray-50);
+    border-top: 1px solid var(--gray-200);
+    flex-shrink: 0;
+  }
+  .sig-modal-footer button {
+    flex: 1;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: var(--font-body);
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-sig-cancel {
+    background: var(--gray-200);
+    color: var(--gray-800);
+  }
+  .btn-sig-clear {
+    background: var(--white);
+    color: var(--gray-600);
+    border: 1px solid var(--gray-300) !important;
+  }
+  .btn-sig-accept {
+    background: var(--navy);
+    color: var(--white);
+  }
+  .btn-sig-accept:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 
   /* ── Submit Button ── */
   .btn-submit {
@@ -410,14 +505,33 @@
   <div class="card">
     <div class="card-body">
       <label class="field-label">Teammate Signature</label>
-      <div class="sig-wrapper" id="sigWrapper">
-        <canvas id="sig-canvas"></canvas>
-        <div class="sig-line"></div>
-        <div class="sig-x">✕</div>
-        <div class="sig-actions">
-          <button type="button" class="btn-clear" id="btnClear">Clear</button>
+      <div class="sig-preview" id="sigPreview">
+        <div class="sig-tap-prompt" id="sigPrompt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          <span>Tap to Sign</span>
         </div>
+        <img id="sigPreviewImg" style="display:none;" alt="Signature">
       </div>
+      <div class="sig-locked-actions" id="sigLockedActions" style="display:none;">
+        <button type="button" class="btn-resign" id="btnResign">Re-sign</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signature Modal -->
+  <div class="sig-modal" id="sigModal">
+    <div class="sig-modal-header">
+      <span class="sig-modal-title">Draw Your Signature</span>
+    </div>
+    <div class="sig-modal-canvas-wrap">
+      <canvas id="sig-modal-canvas"></canvas>
+      <div class="sig-modal-line"></div>
+      <div class="sig-modal-x">&#10005;</div>
+    </div>
+    <div class="sig-modal-footer">
+      <button type="button" class="btn-sig-cancel" id="btnSigCancel">Cancel</button>
+      <button type="button" class="btn-sig-clear" id="btnSigClear">Clear</button>
+      <button type="button" class="btn-sig-accept" id="btnSigAccept" disabled>Accept</button>
     </div>
   </div>
 
@@ -471,9 +585,6 @@ const successDetail = document.getElementById('successDetail');
 const consentCheck = document.getElementById('consentCheck');
 const teammateName = document.getElementById('teammateName');
 const signDate = document.getElementById('signDate');
-const sigCanvas = document.getElementById('sig-canvas');
-const sigWrapper = document.getElementById('sigWrapper');
-const btnClear = document.getElementById('btnClear');
 const btnSubmit = document.getElementById('btnSubmit');
 const btnReset = document.getElementById('btnReset');
 const toast = document.getElementById('toast');
@@ -482,6 +593,23 @@ const ackScroll = document.getElementById('ackScroll');
 const configToggle = document.getElementById('configToggle');
 const configPanel = document.getElementById('configPanel');
 const localServerUrl = document.getElementById('localServerUrl');
+
+// Signature modal refs
+const sigPreview = document.getElementById('sigPreview');
+const sigPrompt = document.getElementById('sigPrompt');
+const sigPreviewImg = document.getElementById('sigPreviewImg');
+const sigLockedActions = document.getElementById('sigLockedActions');
+const btnResign = document.getElementById('btnResign');
+const sigModal = document.getElementById('sigModal');
+const sigModalCanvas = document.getElementById('sig-modal-canvas');
+const btnSigCancel = document.getElementById('btnSigCancel');
+const btnSigClear = document.getElementById('btnSigClear');
+const btnSigAccept = document.getElementById('btnSigAccept');
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let capturedSignatureDataUrl = null;
 
 // ═══════════════════════════════════════════════
 // INIT
@@ -494,32 +622,86 @@ const dateStr = String(today.getMonth()+1).padStart(2,'0') + '/' +
                 today.getFullYear();
 signDate.value = dateStr;
 
-// Signature Pad
-const signaturePad = new SignaturePad(sigCanvas, {
-  backgroundColor: 'rgb(255,255,255)',
-  penColor: '#1B2A4A',
-  minWidth: 1.5,
-  maxWidth: 3,
+// Modal Signature Pad
+let modalSignaturePad = null;
+
+function initModalCanvas() {
+  const ratio = Math.max(window.devicePixelRatio || 1, 1);
+  const rect = sigModalCanvas.getBoundingClientRect();
+  sigModalCanvas.width = rect.width * ratio;
+  sigModalCanvas.height = rect.height * ratio;
+  sigModalCanvas.getContext('2d').scale(ratio, ratio);
+  if (modalSignaturePad) modalSignaturePad.clear();
+}
+
+function openSignModal() {
+  sigModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  if (!modalSignaturePad) {
+    modalSignaturePad = new SignaturePad(sigModalCanvas, {
+      backgroundColor: 'rgb(255,255,255)',
+      penColor: '#1B2A4A',
+      minWidth: 1.5,
+      maxWidth: 3.5,
+    });
+    modalSignaturePad.addEventListener('endStroke', () => {
+      btnSigAccept.disabled = modalSignaturePad.isEmpty();
+    });
+  }
+
+  // Small delay to let modal render, then size canvas
+  setTimeout(initModalCanvas, 50);
+  btnSigAccept.disabled = true;
+}
+
+function closeSignModal() {
+  sigModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Open modal on tap
+sigPreview.addEventListener('click', () => {
+  if (capturedSignatureDataUrl) return; // locked
+  openSignModal();
 });
 
-function resizeCanvas() {
-  const ratio = Math.max(window.devicePixelRatio || 1, 1);
-  const rect = sigCanvas.getBoundingClientRect();
-  sigCanvas.width = rect.width * ratio;
-  sigCanvas.height = rect.height * ratio;
-  sigCanvas.getContext('2d').scale(ratio, ratio);
-  signaturePad.clear();
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+// Re-sign button
+btnResign.addEventListener('click', () => {
+  capturedSignatureDataUrl = null;
+  sigPreviewImg.style.display = 'none';
+  sigPrompt.style.display = '';
+  sigPreview.classList.remove('has-sig');
+  sigLockedActions.style.display = 'none';
+  validateForm();
+  openSignModal();
+});
 
-// Signature pad focus styling
-sigCanvas.addEventListener('pointerdown', () => sigWrapper.classList.add('active'));
-sigCanvas.addEventListener('pointerup', () => sigWrapper.classList.remove('active'));
+// Cancel
+btnSigCancel.addEventListener('click', closeSignModal);
 
-// Clear button
-btnClear.addEventListener('click', () => {
-  signaturePad.clear();
+// Clear
+btnSigClear.addEventListener('click', () => {
+  if (modalSignaturePad) {
+    modalSignaturePad.clear();
+    btnSigAccept.disabled = true;
+  }
+});
+
+// Accept
+btnSigAccept.addEventListener('click', () => {
+  if (!modalSignaturePad || modalSignaturePad.isEmpty()) return;
+
+  capturedSignatureDataUrl = modalSignaturePad.toDataURL('image/png');
+
+  // Show preview
+  sigPreviewImg.src = capturedSignatureDataUrl;
+  sigPreviewImg.style.display = 'block';
+  sigPrompt.style.display = 'none';
+  sigPreview.classList.add('has-sig');
+  sigLockedActions.style.display = '';
+
+  closeSignModal();
   validateForm();
 });
 
@@ -549,138 +731,77 @@ localServerUrl.addEventListener('input', () => {
 function validateForm() {
   const valid = consentCheck.checked &&
                 teammateName.value.trim().length > 0 &&
-                !signaturePad.isEmpty();
+                capturedSignatureDataUrl !== null;
   btnSubmit.disabled = !valid;
   return valid;
 }
 
 consentCheck.addEventListener('change', validateForm);
 teammateName.addEventListener('input', validateForm);
-sigCanvas.addEventListener('pointerup', () => setTimeout(validateForm, 50));
 
 // ═══════════════════════════════════════════════
-// PDF GENERATION
+// PDF GENERATION (fill blank template)
 // ═══════════════════════════════════════════════
 async function generatePDF(name, sigDataUrl, date) {
-  const { PDFDocument, rgb, StandardFonts } = PDFLib;
+  const { PDFDocument, rgb } = PDFLib;
 
-  const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([612, 792]); // US Letter
-  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontSize = 9.5;
-  const lineHeight = 13;
-  const margin = 60;
-  const contentWidth = 612 - margin * 2;
-  let y = 740;
+  // Fetch the blank template from the same repo
+  const templateUrl = new URL('blank_color_acknowledgement.pdf', window.location.href).href;
+  const templateBytes = await fetch(templateUrl).then(r => r.arrayBuffer());
 
-  const navy = rgb(0.106, 0.165, 0.290);
-  const black = rgb(0, 0, 0);
-  const gray = rgb(0.4, 0.4, 0.4);
+  const pdfDoc = await PDFDocument.load(templateBytes);
+  const form = pdfDoc.getForm();
+  const page = pdfDoc.getPage(0);
+  const pageHeight = page.getHeight();
 
-  // Header background
-  page.drawRectangle({ x: 0, y: 742, width: 612, height: 50, color: navy });
-  page.drawText('ADV Teammate Handbook', { x: margin, y: 762, size: 14, font: fontBold, color: rgb(1,1,1) });
-  page.drawText('Acknowledgement of Receipt  |  Revised February 2025', { x: margin, y: 750, size: 8, font, color: rgb(0.75,0.75,0.75) });
+  // Fill checkbox
+  try {
+    const checkbox = form.getCheckBox('acknowledge_checkbox');
+    checkbox.check();
+  } catch (e) { console.warn('Checkbox field not found:', e); }
 
-  // Title
-  y = 720;
-  page.drawText('Acknowledgement of Receipt', { x: margin, y, size: 14, font: fontBold, color: navy });
-  y -= 6;
-  page.drawLine({ start: { x: margin, y }, end: { x: margin + 200, y }, thickness: 1.5, color: navy });
-  y -= 18;
+  // Fill printed name
+  try {
+    const nameField = form.getTextField('printed_name');
+    nameField.setText(name);
+  } catch (e) { console.warn('Name field not found:', e); }
 
-  // Acknowledgement paragraphs
-  const paragraphs = [
-    'I have received a copy of the Company\'s Handbook and the applicable Supplement(s) for the locations in which I work. I agree to read it and to comply with the policies and procedures described in the Handbook and Supplement(s). If I have any questions regarding any of the Handbook\'s provisions, I will consult with my supervisor, manager or Human Resources. I understand that if I do not follow the policies and procedures contained herein that I may be subject to disciplinary action, up to and including termination of employment.',
-    'I also understand that this Handbook is the most up-to-date version of the Company\'s policies and procedures and replaces any prior written and oral communications about the subjects contained in it.',
-    'I acknowledge that my employment relationship with the Company is "at-will", meaning that, regardless of anything contained in this Handbook and regardless of any custom or practice, either I or the Company may terminate my employment at any time, for any reason or no reason, with or without cause, and with or without procedural requirements. I understand that no representatives of the Company, other than the CEO in a writing signed by him/her/them, may enter into any agreements, or make any representations, written or oral, to alter my at-will status or otherwise create any contractual obligation between me and the Company.',
-    'I further acknowledge that this handbook and the policies contained herein are not intended to create (and shall not be construed as creating) a contract (express or implied) for employment between the Company and any Teammate and that said policies can be modified by the Company at any time, with or without notice to me, in its sole and absolute discretion.',
-    'By signing below, I acknowledge that I have received and will abide by the Company\'s Handbook and all the policies within it, including those on harassment, discrimination, retaliation, and bringing complaints regarding the same.',
-  ];
+  // Fill date
+  try {
+    const dateField = form.getTextField('date');
+    dateField.setText(date);
+  } catch (e) { console.warn('Date field not found:', e); }
 
-  function wrapText(text, maxWidth, f, size) {
-    const words = text.split(' ');
-    const lines = [];
-    let line = '';
-    for (const word of words) {
-      const test = line ? line + ' ' + word : word;
-      if (f.widthOfTextAtSize(test, size) > maxWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    }
-    if (line) lines.push(line);
-    return lines;
-  }
-
-  for (const para of paragraphs) {
-    const lines = wrapText(para, contentWidth, font, fontSize);
-    for (const line of lines) {
-      page.drawText(line, { x: margin, y, size: fontSize, font, color: black });
-      y -= lineHeight;
-    }
-    y -= 6;
-  }
-
-  // Consent box
-  y -= 4;
-  const consentText = 'By signing electronically, I acknowledge I have received the ADV Teammate Handbook and the applicable State Supplement(s) for the location(s) where I work. I agree to read, understand, and comply with the policies and procedures in both documents, and I understand that failure to do so may result in disciplinary action, up to and including termination. I understand the Handbook is the most up-to-date version of Company policies, and that my employment is at-will unless state law provides otherwise. I understand the State Supplement(s) must be read together with the Handbook and will control where they provide different or more generous provisions. If I have questions, I will contact my supervisor/manager or Human Resources.';
-  const consentLines = wrapText(consentText, contentWidth - 20, font, 8);
-  const boxHeight = consentLines.length * 10 + 16;
-
-  page.drawRectangle({ x: margin, y: y - boxHeight + 8, width: contentWidth, height: boxHeight, color: rgb(0.95, 0.95, 0.95), borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.5 });
-
-  // Checkmark
-  page.drawText('☑', { x: margin + 6, y: y, size: 10, font, color: navy });
-  let cy = y;
-  for (const line of consentLines) {
-    page.drawText(line, { x: margin + 22, y: cy, size: 8, font, color: gray });
-    cy -= 10;
-  }
-  y = cy - 16;
-
-  // Printed Name
-  page.drawText('PRINTED TEAMMATE NAME', { x: margin, y, size: 8, font, color: gray });
-  y -= 16;
-  page.drawText(name, { x: margin, y, size: 13, font: fontBold, color: black });
-  y -= 8;
-  page.drawLine({ start: { x: margin, y }, end: { x: 400, y }, thickness: 0.5, color: rgb(0.7,0.7,0.7) });
-  y -= 20;
-
-  // Signature
-  page.drawText('TEAMMATE SIGNATURE', { x: margin, y, size: 8, font, color: gray });
-  y -= 4;
-
+  // Embed signature image onto the page
   try {
     const sigImage = await pdfDoc.embedPng(sigDataUrl);
-    const sigDims = sigImage.scale(0.4);
-    const maxW = 260;
-    const maxH = 60;
+    const sigDims = sigImage.scale(1);
+    // signature_image field rect: x=57, y=603 to x=284, y=634 (PDF coords, origin bottom-left)
+    // PyMuPDF reports top-left origin, so convert: PDF_y = pageHeight - pymu_y
+    const fieldX = 57;
+    const fieldY = pageHeight - 634; // bottom of field in PDF coords
+    const fieldW = 227; // 284 - 57
+    const fieldH = 30;  // 634 - 603
+
     let w = sigDims.width;
     let h = sigDims.height;
-    if (w > maxW) { h = h * (maxW / w); w = maxW; }
-    if (h > maxH) { w = w * (maxH / h); h = maxH; }
-    page.drawImage(sigImage, { x: margin, y: y - h, width: w, height: h });
-    y -= h + 4;
-  } catch (e) {
-    y -= 40;
-  }
+    // Scale to fit within field bounds
+    const scaleW = fieldW / w;
+    const scaleH = fieldH / h;
+    const scale = Math.min(scaleW, scaleH);
+    w = w * scale;
+    h = h * scale;
 
-  page.drawLine({ start: { x: margin, y }, end: { x: 400, y }, thickness: 0.5, color: rgb(0.7,0.7,0.7) });
-  y -= 20;
+    page.drawImage(sigImage, {
+      x: fieldX,
+      y: fieldY,
+      width: w,
+      height: h,
+    });
+  } catch (e) { console.warn('Signature embed failed:', e); }
 
-  // Date
-  page.drawText('DATE', { x: margin, y, size: 8, font, color: gray });
-  y -= 16;
-  page.drawText(date, { x: margin, y, size: 13, font, color: black });
-  y -= 8;
-  page.drawLine({ start: { x: margin, y }, end: { x: 400, y }, thickness: 0.5, color: rgb(0.7,0.7,0.7) });
-
-  // Footer
-  page.drawText('© 2025 Advantage Solutions Inc.  |  Confidential', { x: margin, y: 30, size: 7, font, color: gray });
+  // Flatten form so fields aren't editable
+  form.flatten();
 
   return await pdfDoc.save();
 }
@@ -759,7 +880,7 @@ btnSubmit.addEventListener('click', async () => {
   try {
     const fullName = teammateName.value.trim();
     const date = signDate.value;
-    const sigDataUrl = signaturePad.toDataURL('image/png');
+    const sigDataUrl = capturedSignatureDataUrl;
     const filename = buildFilename(fullName, date);
 
     // Generate PDF
@@ -797,7 +918,12 @@ btnReset.addEventListener('click', () => {
   formArea.classList.remove('hidden');
   consentCheck.checked = false;
   teammateName.value = '';
-  signaturePad.clear();
+  capturedSignatureDataUrl = null;
+  sigPreviewImg.style.display = 'none';
+  sigPrompt.style.display = '';
+  sigPreview.classList.remove('has-sig');
+  sigLockedActions.style.display = 'none';
+  if (modalSignaturePad) modalSignaturePad.clear();
   scrollHint.style.display = '';
   btnSubmit.classList.remove('loading');
   btnSubmit.disabled = true;
